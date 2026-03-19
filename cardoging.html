@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Dodging Game</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #060816;
+            --bg-soft: rgba(10, 16, 33, 0.86);
+            --panel: rgba(14, 22, 42, 0.92);
+            --panel-strong: rgba(18, 28, 52, 0.98);
+            --line: rgba(117, 249, 255, 0.2);
+            --cyan: #75f9ff;
+            --green: #49f5a2;
+            --pink: #ff5fa2;
+            --gold: #ffd166;
+            --text: #f6fbff;
+            --muted: #97a9c8;
+            --shadow: 0 28px 60px rgba(0, 0, 0, 0.38);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: "Space Grotesk", sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at top right, rgba(255, 95, 162, 0.18), transparent 28%),
+                radial-gradient(circle at top left, rgba(73, 245, 162, 0.12), transparent 22%),
+                linear-gradient(180deg, #08101f 0%, #05070f 48%, #03050a 100%);
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(117, 249, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(117, 249, 255, 0.05) 1px, transparent 1px);
+            background-size: 64px 64px;
+            opacity: 0.24;
+            pointer-events: none;
+        }
+
+        .layout {
+            width: min(1200px, calc(100% - 32px));
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 280px minmax(0, 1fr);
+            gap: 28px;
+            padding: 28px 0 48px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .sidebar {
+            position: sticky;
+            top: 24px;
+            height: fit-content;
+            padding: 26px 22px;
+            background: var(--bg-soft);
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+        }
+
+        .brand {
+            margin-bottom: 26px;
+        }
+
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.76rem;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--cyan);
+            margin-bottom: 14px;
+        }
+
+        .eyebrow::before {
+            content: "";
+            width: 28px;
+            height: 1px;
+            background: currentColor;
+        }
+
+        .brand h2,
+        h1,
+        h2,
+        h3,
+        .hud-value,
+        .stat-number {
+            font-family: "Orbitron", sans-serif;
+        }
+
+        .brand h2 {
+            font-size: 1.5rem;
+            line-height: 1.2;
+        }
+
+        .brand p,
+        .nav a,
+        .section-copy,
+        .card p,
+        .list li,
+        .code-block,
+        .footer-note {
+            color: var(--muted);
+        }
+
+        .brand p {
+            margin-top: 10px;
+            font-size: 0.96rem;
+            line-height: 1.65;
+        }
+
+        .nav {
+            list-style: none;
+            display: grid;
+            gap: 10px;
+        }
+
+        .nav a {
+            display: block;
+            text-decoration: none;
+            padding: 12px 14px;
+            border-radius: 14px;
+            border: 1px solid transparent;
+            transition: transform 0.18s ease, border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+        }
+
+        .nav a:hover {
+            color: var(--text);
+            border-color: var(--line);
+            background: rgba(117, 249, 255, 0.08);
+            transform: translateX(4px);
+        }
+
+        main {
+            display: grid;
+            gap: 24px;
+        }
+
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 28px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            backdrop-filter: blur(12px);
+        }
+
+        .hero {
+            position: relative;
+            padding: 42px;
+            min-height: 420px;
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+            gap: 28px;
+            align-items: end;
+        }
+
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(180deg, rgba(255, 95, 162, 0.08), transparent 32%),
+                linear-gradient(135deg, rgba(117, 249, 255, 0.1), transparent 60%);
+            pointer-events: none;
+        }
+
+        .hero-copy,
+        .hero-visual {
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-copy h1 {
+            font-size: clamp(2.8rem, 6vw, 5.2rem);
+            line-height: 0.95;
+            margin-bottom: 18px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .hero-copy p {
+            max-width: 620px;
+            font-size: 1.05rem;
+            line-height: 1.8;
+            color: var(--muted);
+            margin-bottom: 24px;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 18px;
+            border-radius: 999px;
+            border: 1px solid var(--line);
+            text-decoration: none;
+            color: var(--text);
+            background: rgba(117, 249, 255, 0.08);
+            font-size: 0.92rem;
+        }
+
+        .pill.alt {
+            background: rgba(255, 95, 162, 0.08);
+            border-color: rgba(255, 95, 162, 0.26);
+        }
+
+        .hero-visual {
+            padding: 18px;
+            border-radius: 24px;
+            background: linear-gradient(180deg, rgba(17, 26, 51, 0.95), rgba(8, 12, 24, 0.95));
+            border: 1px solid rgba(117, 249, 255, 0.18);
+        }
+
+        .hud {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .hud-card {
+            padding: 12px;
+            border-radius: 16px;
+            background: rgba(5, 10, 24, 0.85);
+            border: 1px solid rgba(117, 249, 255, 0.15);
+        }
+
+        .hud-label {
+            font-size: 0.72rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .hud-value {
+            display: block;
+            margin-top: 8px;
+            font-size: 1.15rem;
+        }
+
+        .road {
+            position: relative;
+            height: 236px;
+            border-radius: 22px;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 78% 18%, rgba(255, 95, 162, 0.52), transparent 18%),
+                linear-gradient(180deg, #180b2c 0%, #0d1021 48%, #05070f 100%);
+            border: 1px solid rgba(117, 249, 255, 0.18);
+        }
+
+        .cityline {
+            position: absolute;
+            inset: auto 0 136px 0;
+            height: 64px;
+            background:
+                linear-gradient(90deg, transparent 0 3%, #08111f 3% 9%, transparent 9% 12%, #08111f 12% 19%, transparent 19% 22%, #08111f 22% 28%, transparent 28% 33%, #08111f 33% 39%, transparent 39% 43%, #08111f 43% 51%, transparent 51% 55%, #08111f 55% 61%, transparent 61% 66%, #08111f 66% 73%, transparent 73% 77%, #08111f 77% 86%, transparent 86% 100%);
+            opacity: 0.95;
+        }
+
+        .road-surface {
+            position: absolute;
+            left: 34px;
+            right: 34px;
+            bottom: 22px;
+            top: 88px;
+            border: 2px solid rgba(117, 249, 255, 0.7);
+            border-radius: 18px;
+            background: linear-gradient(180deg, rgba(8, 8, 8, 0.95), rgba(18, 18, 18, 0.98));
+            box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.6);
+        }
+
+        .lane {
+            position: absolute;
+            left: 48px;
+            right: 48px;
+            height: 2px;
+            background-image: linear-gradient(90deg, var(--gold) 0 58%, transparent 58% 100%);
+            background-size: 78px 2px;
+            opacity: 0.95;
+            animation: dash 1.8s linear infinite;
+        }
+
+        .lane.one { top: 126px; }
+        .lane.two { top: 164px; }
+        .lane.three { top: 202px; }
+
+        .car {
+            position: absolute;
+            width: 72px;
+            height: 34px;
+            border-radius: 12px;
+            box-shadow: 0 0 18px currentColor;
+        }
+
+        .car::before {
+            content: "";
+            position: absolute;
+            inset: 5px 14px 10px;
+            border-radius: 8px;
+            background: rgba(229, 253, 255, 0.92);
+        }
+
+        .car.player {
+            left: 72px;
+            top: 178px;
+            color: var(--green);
+            background: var(--green);
+            animation: hover 2.2s ease-in-out infinite;
+        }
+
+        .car.enemy-a {
+            right: 86px;
+            top: 110px;
+            color: var(--pink);
+            background: var(--pink);
+            animation: enemy-a 3.6s linear infinite;
+        }
+
+        .car.enemy-b {
+            right: 150px;
+            top: 148px;
+            color: #ff8b3d;
+            background: #ff8b3d;
+            animation: enemy-b 4.3s linear infinite;
+        }
+
+        .car.enemy-c {
+            right: 110px;
+            top: 186px;
+            color: #b16cff;
+            background: #b16cff;
+            animation: enemy-c 3.9s linear infinite;
+        }
+
+        .section {
+            padding: 34px;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .section-head h2 {
+            font-size: 1.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .section-tag {
+            font-size: 0.78rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--cyan);
+        }
+
+        .section-copy {
+            font-size: 1rem;
+            line-height: 1.8;
+            max-width: 760px;
+            margin-bottom: 20px;
+        }
+
+        .grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        .grid.two {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .grid.three {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .card {
+            padding: 22px;
+            border-radius: 22px;
+            background: var(--panel-strong);
+            border: 1px solid rgba(117, 249, 255, 0.12);
+        }
+
+        .card h3 {
+            margin-bottom: 10px;
+            font-size: 1.05rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .card p {
+            line-height: 1.7;
+        }
+
+        .stat-number {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 2rem;
+            color: var(--cyan);
+        }
+
+        .list {
+            list-style: none;
+            display: grid;
+            gap: 12px;
+        }
+
+        .list li {
+            padding: 14px 16px;
+            border-radius: 16px;
+            background: rgba(7, 13, 27, 0.85);
+            border: 1px solid rgba(117, 249, 255, 0.1);
+            line-height: 1.65;
+        }
+
+        .list strong {
+            color: var(--text);
+        }
+
+        .code-block {
+            margin-top: 18px;
+            padding: 18px 20px;
+            border-radius: 20px;
+            border: 1px solid rgba(117, 249, 255, 0.14);
+            background: #050913;
+            font-family: Consolas, "Courier New", monospace;
+            font-size: 0.95rem;
+            line-height: 1.8;
+            overflow-x: auto;
+        }
+
+        .timeline {
+            display: grid;
+            gap: 14px;
+        }
+
+        .step {
+            display: grid;
+            grid-template-columns: 54px minmax(0, 1fr);
+            gap: 16px;
+            align-items: start;
+            padding: 16px;
+            border-radius: 20px;
+            background: rgba(7, 13, 27, 0.88);
+            border: 1px solid rgba(117, 249, 255, 0.1);
+        }
+
+        .step-index {
+            width: 54px;
+            height: 54px;
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            background: linear-gradient(135deg, rgba(117, 249, 255, 0.2), rgba(73, 245, 162, 0.18));
+            color: var(--cyan);
+            font-family: "Orbitron", sans-serif;
+            font-size: 1.1rem;
+        }
+
+        .step h3 {
+            margin-bottom: 8px;
+            font-size: 1rem;
+        }
+
+        .step p {
+            color: var(--muted);
+            line-height: 1.75;
+        }
+
+        footer {
+            padding: 28px 34px 34px;
+            border-top: 1px solid rgba(117, 249, 255, 0.1);
+        }
+
+        .footer-note {
+            line-height: 1.7;
+            font-size: 0.95rem;
+        }
+
+        @keyframes dash {
+            from { background-position-x: 0; }
+            to { background-position-x: -78px; }
+        }
+
+        @keyframes hover {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        @keyframes enemy-a {
+            0% { transform: translateX(0); opacity: 0.88; }
+            50% { transform: translateX(-18px); opacity: 1; }
+            100% { transform: translateX(-36px); opacity: 0.88; }
+        }
+
+        @keyframes enemy-b {
+            0% { transform: translateX(8px); }
+            50% { transform: translateX(-14px); }
+            100% { transform: translateX(-30px); }
+        }
+
+        @keyframes enemy-c {
+            0% { transform: translateX(16px); }
+            50% { transform: translateX(-10px); }
+            100% { transform: translateX(-28px); }
+        }
+
+        @media (max-width: 1080px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: static;
+            }
+
+            .hero {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 760px) {
+            .layout {
+                width: min(100% - 20px, 1200px);
+                padding-top: 18px;
+            }
+
+            .hero,
+            .section,
+            footer {
+                padding: 24px;
+            }
+
+            .grid.two,
+            .grid.three {
+                grid-template-columns: 1fr;
+            }
+
+            .hud {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-copy h1 {
+                font-size: 2.5rem;
+            }
+
+            .road {
+                height: 210px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="eyebrow">Current Project Adaptation</div>
+                <h2>Car Dodging Game</h2>
+                <p>This page is now aligned with the live neon highway build in the project while keeping the original game name exactly the same.</p>
+            </div>
+
+            <ul class="nav">
+                <li><a href="#overview">Overview</a></li>
+                <li><a href="#installation">Installation</a></li>
+                <li><a href="#modes">Modes</a></li>
+                <li><a href="#controls">Controls</a></li>
+                <li><a href="#gaming-process">Gaming Process</a></li>
+                <li><a href="#prevention">Attack Prevention</a></li>
+                <li><a href="#ethics">Ethical Considerations</a></li>
+                <li><a href="#stack">Tech Stack</a></li>
+            </ul>
+        </aside>
+
+        <main>
+            <section class="panel hero" id="top">
+                <div class="hero-copy">
+                    <div class="eyebrow">Neon Attack Project Style</div>
+                    <h1>Car Dodging Game</h1>
+                    <p>
+                        A fast neon lane-runner inspired by the current Python and tkinter project build.
+                        The player dodges incoming traffic across four lanes, survives rising speed,
+                        and chases a better score with every run.
+                    </p>
+
+                    <div class="hero-actions">
+                        <a class="pill" href="#controls">View Controls</a>
+                        <a class="pill alt" href="#installation">Run The Project</a>
+                    </div>
+                </div>
+
+                <div class="hero-visual">
+                    <div class="hud">
+                        <div class="hud-card">
+                            <span class="hud-label">Score</span>
+                            <span class="hud-value">000128</span>
+                        </div>
+                        <div class="hud-card">
+                            <span class="hud-label">Best</span>
+                            <span class="hud-value">000942</span>
+                        </div>
+                        <div class="hud-card">
+                            <span class="hud-label">Mode</span>
+                            <span class="hud-value">Normal</span>
+                        </div>
+                    </div>
+
+                    <div class="road" aria-hidden="true">
+                        <div class="cityline"></div>
+                        <div class="road-surface"></div>
+                        <div class="lane one"></div>
+                        <div class="lane two"></div>
+                        <div class="lane three"></div>
+                        <div class="car player"></div>
+                        <div class="car enemy-a"></div>
+                        <div class="car enemy-b"></div>
+                        <div class="car enemy-c"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel section" id="overview">
+                <div class="section-head">
+                    <h2>Overview</h2>
+                    <span class="section-tag">Project Match</span>
+                </div>
+                <p class="section-copy">
+                    The current project is a neon-styled endless driving game with a four-lane road, animated traffic,
+                    runtime scoring, a saved best score for the session, and two playable modes. This updated page reflects
+                    that actual structure instead of the older report-style layout.
+                </p>
+
+                <div class="grid three">
+                    <article class="card">
+                        <span class="stat-number">4</span>
+                        <h3>Lane Highway</h3>
+                        <p>The player snaps between four lanes, matching the road layout defined in the current game logic.</p>
+                    </article>
+
+                    <article class="card">
+                        <span class="stat-number">2</span>
+                        <h3>Play Modes</h3>
+                        <p>Practice Mode eases the spawn pressure, while Normal Mode delivers the full endless-runner challenge.</p>
+                    </article>
+
+                    <article class="card">
+                        <span class="stat-number">20</span>
+                        <h3>Max Speed</h3>
+                        <p>Difficulty ramps up over time until the game reaches the current top speed cap used by the project.</p>
+                    </article>
+                </div>
+            </section>
+
+            <section class="panel section" id="installation">
+                <div class="section-head">
+                    <h2>Installation</h2>
+                    <span class="section-tag">Safe Setup</span>
+                </div>
+                <p class="section-copy">
+                    The current build is a Python project with a tkinter interface, so installation is lightweight,
+                    but it should still be handled carefully and run from the project folder. For a classroom or lab
+                    setup, use a controlled environment and review the codebase before launching it.
+                </p>
+
+                <div class="grid two">
+                    <article class="card">
+                        <h3>Requirements</h3>
+                        <p>
+                            Use Python 3 with the standard tkinter package available. The game logic and interface
+                            are both driven directly from the application folder inside the current project.
+                        </p>
+                    </article>
+
+                    <article class="card">
+                        <h3>Recommended Setup</h3>
+                        <p>
+                            Run it from an isolated test environment or development machine, keep the project files
+                            intact, and launch only from the expected app entry point.
+                        </p>
+                    </article>
+                </div>
+
+                <div class="code-block">
+cd neon-attack
+python app\main.py
+                </div>
+            </section>
+
+            <section class="panel section" id="modes">
+                <div class="section-head">
+                    <h2>Modes</h2>
+                    <span class="section-tag">Difficulty</span>
+                </div>
+
+                <div class="grid two">
+                    <article class="card">
+                        <h3>Practice Mode</h3>
+                        <p>
+                            Built for learning the road rhythm. Obstacle spawning is reduced so new players can get used to lane
+                            changes, timing, and the speed ramp without being overwhelmed too early.
+                        </p>
+                    </article>
+
+                    <article class="card">
+                        <h3>Normal Mode</h3>
+                        <p>
+                            The full neon highway experience. Traffic pressure comes in faster, mistakes are punished harder,
+                            and score runs become all about focus, rhythm, and reaction speed.
+                        </p>
+                    </article>
+                </div>
+            </section>
+
+            <section class="panel section" id="controls">
+                <div class="section-head">
+                    <h2>Controls</h2>
+                    <span class="section-tag">Input Map</span>
+                </div>
+
+                <ul class="list">
+                    <li><strong>Up Arrow / W</strong> moves the car up one lane.</li>
+                    <li><strong>Down Arrow / S</strong> moves the car down one lane.</li>
+                    <li><strong>Space</strong> cycles through the lanes in sequence.</li>
+                    <li><strong>Mouse Click</strong> moves up or down depending on click position relative to the car.</li>
+                    <li><strong>Any key or click after crash</strong> resets the run and starts again.</li>
+                </ul>
+            </section>
+
+            <section class="panel section" id="gaming-process">
+                <div class="section-head">
+                    <h2>Gaming Process</h2>
+                    <span class="section-tag">Core Flow</span>
+                </div>
+
+                <div class="timeline">
+                    <article class="step">
+                        <div class="step-index">01</div>
+                        <div>
+                            <h3>Lane Tracking</h3>
+                            <p>The player car smoothly snaps toward the selected lane instead of teleporting instantly, which gives the movement a polished arcade feel.</p>
+                        </div>
+                    </article>
+
+                    <article class="step">
+                        <div class="step-index">02</div>
+                        <div>
+                            <h3>Speed Ramp</h3>
+                            <p>Game speed increases over time, pushing the road animation and obstacle movement faster as the run gets deeper.</p>
+                        </div>
+                    </article>
+
+                    <article class="step">
+                        <div class="step-index">03</div>
+                        <div>
+                            <h3>Obstacle Spawn</h3>
+                            <p>Enemy cars appear with lane variety logic so the same lane does not repeat too predictably, keeping each run more dynamic.</p>
+                        </div>
+                    </article>
+
+                    <article class="step">
+                        <div class="step-index">04</div>
+                        <div>
+                            <h3>Score And Reset</h3>
+                            <p>Passing traffic builds score, collisions end the round, and the current best score remains available when the next run begins.</p>
+                        </div>
+                    </article>
+                </div>
+            </section>
+
+            <section class="panel section" id="prevention">
+                <div class="section-head">
+                    <h2>Attack Prevention</h2>
+                    <span class="section-tag">Defensive View</span>
+                </div>
+
+                <p class="section-copy">
+                    Because this project sits inside a broader cybersecurity-themed codebase, defensive handling matters.
+                    Anyone reviewing or demonstrating it should focus on safe execution, environment control, and basic
+                    monitoring before treating it like a normal game release.
+                </p>
+
+                <div class="grid two">
+                    <article class="card">
+                        <h3>Before Running</h3>
+                        <ul class="list">
+                            <li><strong>Use a lab machine or VM</strong> instead of a personal or production system.</li>
+                            <li><strong>Review source files first</strong> so you understand what launches with the game.</li>
+                            <li><strong>Limit unnecessary network access</strong> while testing the project.</li>
+                        </ul>
+                    </article>
+
+                    <article class="card">
+                        <h3>What To Watch</h3>
+                        <ul class="list">
+                            <li><strong>Unexpected background execution</strong> should be treated as a warning sign.</li>
+                            <li><strong>New startup persistence entries</strong> should be checked and removed if not intended.</li>
+                            <li><strong>Unusual processes or listening ports</strong> should be investigated during review.</li>
+                        </ul>
+                    </article>
+                </div>
+            </section>
+
+            <section class="panel section" id="ethics">
+                <div class="section-head">
+                    <h2>Ethical Considerations</h2>
+                    <span class="section-tag">Responsible Use</span>
+                </div>
+
+                <ul class="list">
+                    <li><strong>Informed consent:</strong> users should know exactly what the software does before running it.</li>
+                    <li><strong>Authorized use only:</strong> the project should stay within approved learning, testing, or demonstration environments.</li>
+                    <li><strong>Defensive framing:</strong> any discussion around the project should emphasize analysis, prevention, and cleanup rather than misuse.</li>
+                    <li><strong>Clear boundaries:</strong> classroom, portfolio, or research use should never cross into unapproved deployment on real user systems.</li>
+                </ul>
+            </section>
+
+            <section class="panel section" id="stack">
+                <div class="section-head">
+                    <h2>Tech Stack</h2>
+                    <span class="section-tag">Current Build</span>
+                </div>
+
+                <div class="grid two">
+                    <article class="card">
+                        <h3>Python Gameplay</h3>
+                        <p>
+                            The game logic is driven by Python classes handling lanes, obstacle updates, collision checks,
+                            scoring, and difficulty progression.
+                        </p>
+                    </article>
+
+                    <article class="card">
+                        <h3>tkinter Interface</h3>
+                        <p>
+                            The GUI uses a custom canvas scene with neon colors, HUD panels, lane markers, animated cars,
+                            and a game-over overlay.
+                        </p>
+                    </article>
+                </div>
+
+                <div class="code-block">
+python app\main.py
+                </div>
+            </section>
+
+            <footer class="panel">
+                <p class="footer-note">
+                    Car Dodging Game keeps its original name here, and the page now covers the full project story more clearly:
+                    installation, gaming process, defensive awareness, ethical use, and the neon arcade presentation from the
+                    current build.
+                </p>
+            </footer>
+        </main>
+    </div>
+</body>
+</html>
